@@ -43,7 +43,7 @@ npm 对「长期 token」有安全警告（“There are security risks with this
 
 1. 改 `package.json` 的 `version`（语义化版本）。
 2. 同步更新 `README.md` / `README.en.md` 的变更说明。
-3. 本地跑 `npm test`（29 用例，2 个 skip 是宿主 dsh-tools 无法在裸 node 下解析的编译用例）。
+3. 本地跑 `npm test`（31 用例：29 通过、2 skip；skip 的是宿主 dsh-tools 无法在裸 node 下解析的编译用例）。
 4. 提交、推 tag（`v0.2.1` 之类）→ 自动发布；或手动 Run workflow。
 5. 可选：`gh release create v0.2.1 dsh-parallel-worktree-0.2.1.tgz --target main --notes "..."`，同时把 tarball 作为 release 资源，界面里可直接用 URL 安装。
 
