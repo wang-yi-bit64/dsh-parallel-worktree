@@ -69,11 +69,13 @@ Contracts checked: `defineTool`'s `parameters` / `output.schema` / `render` / `p
 
 | Channel | Latest version | Notes |
 | --- | --- | --- |
-| Repository `main` | **0.2.5** | compatibility update: peer ranges cover dsh 0.2.3-alpha; corrected comparison with the official worktree support; fixed a test case that only held on Windows |
-| npm `dsh-parallel-worktree` | **0.2.4** (`latest`, published 2026-11-15) | npm has seen 0.2.0 through 0.2.4 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it). **0.2.5 is not published yet**; this row is updated once it is |
-| GitHub Releases | **v0.2.4** (published 2026-11-15) | the [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4) exists, with the auto-generated source tarball/zip |
+| npm `dsh-parallel-worktree` | **0.2.5** (`latest`, published 2026-12-07) | npm has seen 0.2.0 through 0.2.5 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it) |
+| GitHub Releases | **v0.2.5** (published 2026-12-07) | the [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5), with the auto-generated source tarball/zip |
+| Repository `main` | **0.2.5** | matches both publishing channels |
 
-`publish.yml` is triggered by `v*` tags and publishes to npm, while the GitHub Release is created by a separate `gh release create`. To track unpublished commits on `main` (currently 0.2.5), install from the git URL (and still make sure the package name is in `dsh.profile.bundles`):
+**What changed in 0.2.5**: peer ranges now cover dsh 0.2.3-alpha (cordis `~4.2.0-alpha.3`, dsh-tools `^0.2.3-alpha.4`, schemastery `~3.20.0-alpha.3`) while still covering stable; corrected the comparison with the official worktree support (see the [feature-by-feature comparison](#feature-by-feature-comparison-with-the-official-worktree-support-updated-in-025)); fixed a test case that only held on Windows.
+
+`publish.yml` is triggered by `v*` tags and publishes to npm (Trusted Publishing / OIDC, with provenance), while the GitHub Release is created by a separate `gh release create`. To track unpublished commits on `main`, install from the git URL (and still make sure the package name is in `dsh.profile.bundles`):
 
 ```powershell
 dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree

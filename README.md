@@ -69,11 +69,13 @@
 
 | 渠道 | 最新版本 | 说明 |
 | --- | --- | --- |
-| 仓库 `main` | **0.2.5** | 兼容性更新：peer 范围覆盖 dsh 0.2.3-alpha；更正与官方 worktree 能力的对照说明；修掉一个只在 Windows 下成立的测试用例 |
-| npm `dsh-parallel-worktree` | **0.2.4**（`latest`，2026-11-15 发布） | npm 上依次发布过 0.2.0～0.2.4（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它）。**0.2.5 尚未发布**，发布后此行随之更新 |
-| GitHub Releases | **v0.2.4**（2026-11-15 发布） | 已发布 [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4)，条目自带源码 tarball/zip（GitHub 自动生成） |
+| npm `dsh-parallel-worktree` | **0.2.5**（`latest`，2026-12-07 发布） | npm 上依次发布过 0.2.0～0.2.5（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它） |
+| GitHub Releases | **v0.2.5**（2026-12-07 发布） | [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5)，条目自带源码 tarball/zip（GitHub 自动生成） |
+| 仓库 `main` | **0.2.5** | 与两个发布渠道一致 |
 
-`publish.yml` 由 `v*` tag 触发发 npm，GitHub Release 由单独的 `gh release create` 创建。想直接跟仓库 `main` 上的未发布提交（当前就是 0.2.5），用 git 地址安装（同样要确认 `dsh.profile.bundles` 里有这个包名）：
+**0.2.5 改了什么**：peer 范围覆盖 dsh 0.2.3-alpha（cordis `~4.2.0-alpha.3`、dsh-tools `^0.2.3-alpha.4`、schemastery `~3.20.0-alpha.3`），稳定版仍在范围内；更正与官方 worktree 能力的对照说明（详见[逐项对照](#与官方-worktree-能力的逐项对照025-更新)）；修掉一个只在 Windows 下成立的测试用例。
+
+`publish.yml` 由 `v*` tag 触发发 npm（Trusted Publishing / OIDC，带 provenance），GitHub Release 由单独的 `gh release create` 创建。想直接跟仓库 `main` 上的未发布提交，用 git 地址安装（同样要确认 `dsh.profile.bundles` 里有这个包名）：
 
 ```powershell
 dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree
