@@ -4,7 +4,7 @@
 
 给 DSH 加上「多分支并行开发」能力的插件：为每个任务开一个独立的 git worktree，让多个 Agent / 多个终端在同一仓库上并行干活，互不污染。
 
-它补的是 DSH 内置 `create_worktree` 之外的一层工程化：内置工具只负责「建一个检出」，这个插件负责**注册表、布局约定、环境引导、同步/合并/清理的收尾闭环**，以及一条给人类用的 `/worktree` 命令。
+它补的是 DSH 官方 worktree 能力之外的一层工程化：官方负责「给这个会话建一个隔离检出」（建完切进去，归档时回收），这个插件负责**跨会话注册表、仓库外布局约定、环境引导、同步/合并/清理的收尾闭环**，以及一条给人类用的 `/worktree` 命令。两者的逐项对照见[与官方 worktree 能力的逐项对照](#与官方-worktree-能力的逐项对照025-更新)。
 
 > 本文件是中文主文档。英文版见 [README.en.md](./README.en.md)。
 
@@ -29,7 +29,7 @@
 
 ## 为什么需要它
 
-内置 `create_worktree` 会把检出放进仓库内的 `.agents/worktrees/<name>`，并且只做创建一步。实际并行开发时你会反复遇到：
+官方 worktree 能力会把检出放进仓库内的 `.agents/worktrees/<name>`，生命周期跟着**单个会话**走（建完切进去、归档时回收）。多个长期并行任务同时推进时，你仍然会反复遇到：
 
 - 检出目录散落在仓库里，`git status` 被污染，要手工维护 `.gitignore`；
 - 不知道现在开了哪些分支、各自脏不脏、领先/落后主分支多少；
@@ -50,18 +50,30 @@
 - **清理**：`/worktree remove`（脏目录需 `--force`）、`/worktree prune`（清掉目录已消失的注册项）。
 - **并发安全**：注册表写入用 `tmp + rename` 原子替换，跨进程用 `registry.lock` 文件锁；`batch` 一次建多个也走同一把锁。
 
-## 版本与发布状态
+## 支持的 DSH 版本
 
-两个发布渠道的进度不一样，能装到的版本也不一样：
+0.2.5 逐项核对过宿主契约（不是只放宽版本号），两条渠道都支持：
+
+| DSH 渠道 | 版本 | cordis | dsh-tools | schemastery | 本插件 |
+| --- | --- | --- | --- | --- | --- |
+| `latest` / `next`（稳定） | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
+| `alpha` | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅（0.2.5 起） |
+
+核对到的契约：`defineTool` 的 `parameters` / `output.schema` / `render` / `presentCall` 签名一致，`ToolCallKind` 仍含 `other`；`ctx.subprocess.spawn`（`graceMs` / `maxBytes` / `collected.readFrom` / `done`）、`ctx.commands.register`、`workingDirectory.get` 未变；客户端 slot `conversation.composer.dock` 与 `plugins.bundle.config` 都还在；设置服务仍只暴露 volatile 字段，`{ get() }` 活引用协议不变。
+
+**0.2.4 及更早在 alpha 上的表现**：DSH 用 pnpm 装插件，而这两个 peer 都标了 `optional`，所以 pnpm 只打一条 `unmet peer` 警告、**仍然装得上并正常工作**；但用 npm 装同一个 profile 会因 `ERESOLVE` 直接失败。0.2.5 把范围补齐，两种包管理器都不再有冲突。
+
+> 官方在 0.2.3-alpha 把模型工具从 `create_worktree` 改名为 `enter_worktree` / `exit_worktree`。本插件的工具名一直是 `worktree_create` / `worktree_list` / `worktree_status`，不受影响，也不会撞名。
+
+## 版本与发布状态
 
 | 渠道 | 最新版本 | 说明 |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.4**（`latest`，2026-11-15 发布） | npm 上依次发布过 0.2.0～0.2.4（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它）。**0.2.4 新增插件设置表单**：详情页直接改存放位置（`storageRoot`）等 9 项配置，保存即时生效 |
-| GitHub Releases | **v0.2.4**（2026-11-15 发布） | 已发布 [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4)，条目自带源码 tarball/zip（GitHub 自动生成）；此前最新为 v0.2.3 |
+| 仓库 `main` | **0.2.5** | 兼容性更新：peer 范围覆盖 dsh 0.2.3-alpha；更正与官方 worktree 能力的对照说明；修掉一个只在 Windows 下成立的测试用例 |
+| npm `dsh-parallel-worktree` | **0.2.4**（`latest`，2026-11-15 发布） | npm 上依次发布过 0.2.0～0.2.4（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它）。**0.2.5 尚未发布**，发布后此行随之更新 |
+| GitHub Releases | **v0.2.4**（2026-11-15 发布） | 已发布 [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4)，条目自带源码 tarball/zip（GitHub 自动生成） |
 
-仓库里 `package.json` 的 `version` 就是 0.2.4，与 npm、GitHub 两侧的 0.2.4 对应；`publish.yml` 由 `v*` tag 触发发 npm，GitHub Release 由单独的 `gh release create` 创建。
-
-所以：**两个渠道都能拿到 0.2.4**——按下面的 A 从 npm 装，或从 GitHub Release v0.2.4 下载源码包后走 B 的 `install.mjs`。想直接跟仓库 `main` 上的未发布提交，用 git 地址安装（同样要确认 `dsh.profile.bundles` 里有这个包名）：
+`publish.yml` 由 `v*` tag 触发发 npm，GitHub Release 由单独的 `gh release create` 创建。想直接跟仓库 `main` 上的未发布提交（当前就是 0.2.5），用 git 地址安装（同样要确认 `dsh.profile.bundles` 里有这个包名）：
 
 ```powershell
 dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree
@@ -71,9 +83,9 @@ dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree
 
 DSH 插件激活看同一个包的三件事：包声明了 `dsh.bundle`（本包自带 `cordis.patch.yml`）、包名出现在 profile 的 `dsh.profile.bundles` 里、包文件能被 DSH 从 `node_modules` 解析到。按「包文件交给谁管」分两条路线，选一条装。
 
-### A. 从 npm 安装（推荐；npm 上的最新版就是 0.2.4）
+### A. 从 npm 安装（推荐）
 
-在 DSH 里：**设置 → 插件 → 添加插件**（箭头菜单里还有「安装第三方插件」，可填包名、Git 仓库或本地目录），输入包名 `dsh-parallel-worktree` 确认即可。插件管理器会在 profile 目录里跑 `pnpm add`，把包写进 `<profile>/package.json` 的 `dependencies`（精确版本，当前 0.2.4），并自动登记到 `dsh.profile.bundles`；装完显示 pnpm 实际装的版本号。
+在 DSH 里：**设置 → 插件 → 添加插件**（箭头菜单里还有「安装第三方插件」，可填包名、Git 仓库或本地目录），输入包名 `dsh-parallel-worktree` 确认即可。插件管理器会在 profile 目录里跑 `pnpm add`，把包写进 `<profile>/package.json` 的 `dependencies`（精确版本），并自动登记到 `dsh.profile.bundles`；装完显示 pnpm 实际装的版本号。
 
 命令行等价操作是两步——`dsh plugin` 只是把参数转发给 profile 目录里的 pnpm，**它不改 bundles**：
 
@@ -417,15 +429,38 @@ DSH 里可能同时出现几类 worktree 能力，层次不同，混装前先看
 
 | 能力 | 提供方 | 对外注册 | 检出目录 | 改会话工作目录 | 注册表 |
 | --- | --- | --- | --- | --- | --- |
-| 本插件 | `dsh-parallel-worktree` | 工具 `worktree_create` / `worktree_list` / `worktree_status`，命令 `/worktree` | 默认仓库外 `<repo>.wt\`，可配 `inside` | 否 | `registry.json` |
-| 内置 | `@deepseek-ai/dsh-experimental-tool-worktree`（DSH 自带） | 只有工具 `create_worktree` | 仓库内 `.agents/worktrees\<name>` | 是（建完把会话 cwd 切过去） | 无 |
-| PR 评审 | `@deepseek-ai/dsh-experimental-forge-bundle`（DSH 自带，即「变更请求与工作树」卡片） | 会话侧栏跟踪 GitHub PR：检查状态、评审意见、代码差异、分支更新 | 不建检出 | 否 | 无 |
+| 本插件 | `dsh-parallel-worktree` | 工具 `worktree_create` / `worktree_list` / `worktree_status`，命令 `/worktree` | 默认仓库外 `<repo>.wt\`，可配 `inside`、可自定义绝对路径 | 否 | `registry.json` |
+| 官方 worktree 运行时 | `@deepseek-ai/dsh-experimental-worktree`（DSH 自带） | 服务 `ctx.worktrees`（create / enter / exit / restore + 归档回收），不注册命令 | 仓库内 `.agents/worktrees/<name>`（`directory` 只能是仓库内相对路径） | 是 | 无（状态在会话日志里） |
+| 官方模型工具 | `@deepseek-ai/dsh-experimental-tool-worktree`（DSH 自带） | 稳定版 `create_worktree`；0.2.3-alpha 起改为 `enter_worktree` / `exit_worktree` | 同上 | 是 | 无 |
+| 官方 Forge 套件 | `@deepseek-ai/dsh-experimental-forge-bundle`（DSH 自带，即「变更请求与工作树」卡片） | 新会话「新建工作树」选项 + 创建卡片 + 缺失恢复；会话侧栏跟踪 GitHub/GitLab PR | **会建检出**：仓库内 `.agents/worktrees/` | 是 | 无 |
 | 任务级 | `dsh-task-worktree`（第三方） | 也注册 `/worktree`（`mode-on` / `mode-off` / `create` / `list` / `status` / `finish` / `bring-back` / `remove` / `prune`） | 按它自己的约定 | 否 | 每仓库 manifest |
 | 视图 | `@cerbur/clutch-dsh-worktree`（第三方） | 只加一个 Worktree 视图（按 worktree 给会话分组） | 不建目录 | 否 | 无 |
 
-**与内置 `create_worktree`：不冲突，可以同时装。** 工具名不同（`create_worktree` vs `worktree_create`）。区别在于：内置工具建完把当前会话的工作目录切到新检出（省一步），检出在仓库内、没有注册表；本插件不改会话目录，靠返回的 `path` 或 `/worktree path` 自己切，换来注册表、仓库外布局、环境引导与收尾闭环。临时开个洞用内置就够，长期并行任务用本插件；两者混用也没问题。
+**与官方模型工具：不冲突，可以同时装。** 工具名始终不同（官方 `create_worktree` / `enter_worktree` / `exit_worktree` vs 本插件 `worktree_create` / `worktree_list` / `worktree_status`）。官方工具建完把当前会话工作目录切到新检出（省一步），检出在仓库内、没有注册表；本插件不改会话目录，靠返回的 `path` 或 `/worktree path` 自己切，换来注册表、仓库外布局、环境引导与收尾闭环。临时开个洞用官方就够，长期并行任务用本插件；两者混用也没问题。
 
-**与官方「变更请求与工作树」（`dsh-experimental-forge-bundle`，DSH 0.2.2-rc.1 起）：不冲突，方向不同，可以同时装。** 名字里都有「工作树」，但它走的是 **PR 评审视角**——在会话侧栏集中跟踪已存在的 GitHub PR（检查状态、评审意见、代码差异、重跑失败检查、请求评审、更新分支），不创建任何检出；本插件走的是 **本地编排视角**——创建/列出/同步/合并/清理本地 git worktree，不碰 PR。一个管「改动在远端被评审」，一个管「改动在本地并行生长」；混用时你在本插件开的检出里干活，推送后它的卡片接手跟踪 PR。
+### 与官方 worktree 能力的逐项对照（0.2.5 更新）
+
+官方从 DSH 0.2.2-rc.1 起就有完整的 worktree 能力了：`dsh-experimental-worktree` 运行时 + Forge 套件的新会话「新建工作树」选项、创建进度卡片、缺失恢复、归档自动回收。**它确实会创建检出**（本文档 0.2.4 及更早版本写的「不创建任何检出」是错的，在此更正）。
+
+两者重合的只有「创建一个检出」这一步，其余是结构性差异：
+
+| 能力 | 官方（运行时 + Forge 套件） | 本插件 |
+| --- | --- | --- |
+| 检出位置 | 只能仓库内 `.agents/worktrees/`；`directory` 配置被强制为仓库内相对路径（禁 `\`、`:`、`..`） | 默认仓库外 `<repo>.wt/`；`storageRoot` 可填任意绝对路径 |
+| 跨会话账本 | 无。创建/进入记录写在该会话的日志里，随会话走 | `registry.json` 属于仓库，跨会话可查、可 `prune` |
+| 全局状态表 | 无独立列表。只能在本地变更视图的「查看的分支」菜单里按分支间接看到（带「工作树」标记） | `worktree_list` 一张表：脏 / HEAD / 领先↑ / 落后↓ |
+| 同步基线 | 无本地同步；「更新分支」只作用于远端 PR | `/worktree sync`，rebase/merge 可选，冲突自动 abort |
+| 本地合并收尾 | 无 | `/worktree merge --remove --delete-branch` |
+| 环境引导 | 明确不做：不复制未提交改动、不装依赖、不初始化子模块 | `.env` 复制、`node_modules` junction、携带未提交改动 |
+| `/worktree` 命令 | 不注册任何斜杠命令 | 完整命令面（含 `--json`） |
+| 删除模型 | 归档会话时自动回收「干净且无人引用」的检出（分支保留） | 人工确认；模型侧无删除权 |
+| 进入已有检出 | `enter_worktree` 可把会话移进池内已有 worktree | 不改会话目录，返回 `path` 自己切 |
+| 缺失恢复 | 有（原目录重新检出，分支没了就按起点提交重建） | 无（`state: missing` + `/worktree prune`） |
+| PR 评审 | 有（GitHub/GitLab：检查、评审、diff、合并） | 不碰 PR |
+
+心智模型不同：官方是「**一个会话一个隔离检出，归档即回收**」；本插件是「**一个人管多个长期并行分支，最后自己按顺序合回来**」。
+
+**不冲突，可以同时装。** 工具名不同，官方不注册 `/worktree`，两者的检出目录也不相交（`.agents/worktrees/` vs `<repo>.wt/`）。混用时你在本插件开的检出里干活，推送后 Forge 的卡片接手跟踪 PR。选哪个：只想要「这个会话别污染主工作区」用官方就够；要「同时开三四个任务、知道谁脏谁落后、最后合回来」用本插件。
 
 **与 `@cerbur/clutch-dsh-worktree`：不冲突。** 它只做展示层（按 worktree 给会话分组），不创建、不修改 worktree，也没有命令；本插件负责操作层。同时装时，视图里能看到你用本插件建的检出。
 
@@ -465,9 +500,9 @@ Test-Path "$env:USERPROFILE\.dsh\node_modules\dsh-parallel-worktree\package.json
 也可以干脆改走 npm 路线：用插件面板安装，或 `dsh plugin --profile desktop add dsh-parallel-worktree` 之后把包名登记进 `dsh.profile.bundles`。这样包是 profile 的真依赖，pnpm 会把它当自己人，不会再被清掉。
 
 
-### 1. 和 DSH 自带的 `create_worktree` 有什么区别？会不会打架
+### 1. 和 DSH 自带的 worktree 能力有什么区别？会不会打架
 
-不打架（工具名不同）。内置工具只建检出、建完把当前会话目录切过去、目录在仓库内 `.agents/worktrees/` 且没有注册表；本插件建检出 + 分支 + 注册表，目录默认在仓库外，也不接管会话目录。要「临时开一个洞」用内置够了；要「同时开三四个任务、知道谁脏谁落后、最后合回来」用本插件。
+不打架（工具名不同，官方也不注册 `/worktree`）。官方工具只建检出、建完把当前会话目录切过去、目录在仓库内 `.agents/worktrees/`、生命周期跟着单个会话（归档时回收干净检出）；本插件建检出 + 分支 + 注册表，目录默认在仓库外，不接管会话目录，账本属于仓库而不是会话。要「这个会话别污染主工作区」用官方够了；要「同时开三四个任务、知道谁脏谁落后、最后合回来」用本插件。逐项对照见[上文](#与官方-worktree-能力的逐项对照025-更新)。
 
 ### 2. 我装了别的 worktree 插件，`/worktree` 子命令对不上
 
@@ -531,7 +566,7 @@ git 与 Node 都受 Windows 传统 `MAX_PATH` 限制，表现为 `GIT_FAILED` �
 
 ### 12. 为什么创建后会话工作目录没变
 
-本插件不改会话工作目录（内置 `create_worktree` 会改）。拿 `worktree_create` 返回的 `path` 自己切，或先 `/worktree path <name>` 拿到路径再 `cd`。
+本插件不改会话工作目录（官方 worktree 工具会改）。拿 `worktree_create` 返回的 `path` 自己切，或先 `/worktree path <name>` 拿到路径再 `cd`。
 
 ### 13. `registry.json` 能手工编辑吗
 
@@ -578,7 +613,9 @@ node install.mjs --dry-run      # 预检 + 打印安装计划
 node --test test/manager.test.mjs test/schema.test.mjs test/tools.test.mjs test/cwd.test.mjs test/commands-json.test.mjs
 ```
 
-当前 29 项测试：27 通过、0 失败、2 跳过（平台/宿主相关用例），耗时约 110 秒。测试不需要 DSH 桌面进程，纯 Node + 本机 git；会建临时仓库并在结束时清理。工具定义在解析不到宿主 `@deepseek-ai/dsh-tools` 时会降级到 `lib/schema.js` 的本地等价实现（参数校验规则一致，`schema.test.mjs` 覆盖）。
+当前 31 项测试：29 通过、0 失败、2 跳过（两项都依赖宿主 `@deepseek-ai/dsh-tools`，裸 Node 环境解析不到）。测试不需要 DSH 桌面进程，纯 Node + 本机 git；会建临时仓库并在结束时清理。工具定义在解析不到宿主 `@deepseek-ai/dsh-tools` 时会降级到 `lib/schema.js` 的本地等价实现（参数校验规则一致，`schema.test.mjs` 覆盖）。
+
+`expandStorageRoot` 的用例按平台各断言一套等价路径（Windows 用盘符+反斜杠，POSIX 用绝对路径），因此 Windows 与 Linux 都真正覆盖这段逻辑，不再出现「在 Linux 上必失败」的用例。
 
 改代码后别忘了同步验证 locale 与图标：`locale/*.json` 必须是合法 JSON 且 `meta.title` / `meta.description` 均为非空字符串（空串会被宿主当成格式错误，整张卡片退化成诊断）。
 

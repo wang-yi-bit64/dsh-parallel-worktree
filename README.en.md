@@ -4,7 +4,7 @@
 
 Parallel development for a single repository on DSH: open one isolated git worktree per task so several agents or terminals can work at once without stepping on each other.
 
-It is the engineering layer on top of DSH's built-in `create_worktree`: the built-in tool creates one checkout and stops there, while this plugin adds a **registry, layout conventions, environment bootstrapping, and a sync/merge/cleanup closing loop**, plus a `/worktree` command for humans.
+It is the engineering layer on top of DSH's official worktree support: the official side creates one isolated checkout for a session (switching into it, reclaiming it on archive), while this plugin adds a **cross-session registry, outside-repo layout conventions, environment bootstrapping, and a sync/merge/cleanup closing loop**, plus a `/worktree` command for humans. See the [feature-by-feature comparison](#feature-by-feature-comparison-with-the-official-worktree-support-updated-in-025).
 
 > English documentation (this file). The Chinese main document is [README.md](./README.md).
 
@@ -29,7 +29,7 @@ The panel is **read-only**: its data comes only from `/worktree status --json` (
 
 ## Why it exists
 
-The built-in `create_worktree` puts checkouts under `.agents/worktrees/<name>` inside the repository and only performs the create step. In real parallel work you keep hitting the same problems:
+The official worktree support puts checkouts under `.agents/worktrees/<name>` inside the repository, with a lifecycle tied to **one session** (switch in after creating, reclaim on archive). When several long-lived tasks run in parallel you keep hitting the same problems:
 
 - checkouts pollute the repository, `git status` gets noisy and `.gitignore` needs hand maintenance;
 - there is no overview of which branches are open, which are dirty, and how far behind the base they are;
@@ -50,18 +50,30 @@ This plugin turns all of that into queryable, repeatable operations.
 - **Cleanup**: `/worktree remove` (a dirty worktree needs `--force`) and `/worktree prune` (drops registry entries whose directory is gone).
 - **Concurrency safety**: registry writes are atomic (`tmp` + rename) and serialised across processes by a `registry.lock` file; `batch` creates several worktrees under the same lock.
 
-## Release status
+## Supported DSH versions
 
-The two publishing channels are at different stages, so the version you can get depends on where you look:
+0.2.5 verified the host contracts one by one (not just widened version ranges). Both channels are supported:
+
+| DSH channel | Version | cordis | dsh-tools | schemastery | This plugin |
+| --- | --- | --- | --- | --- | --- |
+| `latest` / `next` (stable) | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
+| `alpha` | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅ (since 0.2.5) |
+
+Contracts checked: `defineTool`'s `parameters` / `output.schema` / `render` / `presentCall` signatures are unchanged and `ToolCallKind` still includes `other`; `ctx.subprocess.spawn` (`graceMs` / `maxBytes` / `collected.readFrom` / `done`), `ctx.commands.register` and `workingDirectory.get` are unchanged; the client slots `conversation.composer.dock` and `plugins.bundle.config` both still exist; the settings service still exposes only volatile fields, with the same `{ get() }` live-reference protocol.
+
+**How 0.2.4 and earlier behave on alpha**: DSH installs plugins with pnpm, and both peers are marked `optional`, so pnpm only prints an `unmet peer` warning and **still installs and works**; installing the same profile with npm, however, fails outright with `ERESOLVE`. 0.2.5 completes the ranges so neither package manager reports a conflict.
+
+> The official model tool was renamed from `create_worktree` to `enter_worktree` / `exit_worktree` in 0.2.3-alpha. This plugin's tools have always been `worktree_create` / `worktree_list` / `worktree_status`, so they are unaffected and never collide.
+
+## Release status
 
 | Channel | Latest version | Notes |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.4** (`latest`, published 2026-11-15) | npm has seen 0.2.0 through 0.2.4 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it). **0.2.4 adds the in-app settings form**: configure the storage location (`storageRoot`) and eight other fields right on the plugin's detail page, saved live |
-| GitHub Releases | **v0.2.4** (published 2026-11-15) | the [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4) exists, with the auto-generated source tarball/zip; the previous newest was v0.2.3 |
+| Repository `main` | **0.2.5** | compatibility update: peer ranges cover dsh 0.2.3-alpha; corrected comparison with the official worktree support; fixed a test case that only held on Windows |
+| npm `dsh-parallel-worktree` | **0.2.4** (`latest`, published 2026-11-15) | npm has seen 0.2.0 through 0.2.4 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it). **0.2.5 is not published yet**; this row is updated once it is |
+| GitHub Releases | **v0.2.4** (published 2026-11-15) | the [v0.2.4 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.4) exists, with the auto-generated source tarball/zip |
 
-`package.json` in the repository reads 0.2.4, matching both the npm and the GitHub release; `publish.yml` is triggered by `v*` tags and publishes to npm, while the GitHub Release is created by a separate `gh release create`.
-
-So: **0.2.4 is available on both channels** — install from npm (route A below), or download the source package from GitHub Release v0.2.4 and use route B's `install.mjs`. To track unpushed commits on `main`, install from the git URL (and still make sure the package name is in `dsh.profile.bundles`):
+`publish.yml` is triggered by `v*` tags and publishes to npm, while the GitHub Release is created by a separate `gh release create`. To track unpublished commits on `main` (currently 0.2.5), install from the git URL (and still make sure the package name is in `dsh.profile.bundles`):
 
 ```powershell
 dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree
@@ -71,9 +83,9 @@ dsh plugin --profile desktop add github:wang-yi-bit64/dsh-parallel-worktree
 
 Activation looks at three things for the same package: it declares `dsh.bundle` (this one ships `cordis.patch.yml`), its name is listed in the profile's `dsh.profile.bundles`, and its files resolve from `node_modules`. Pick one of the two routes below, depending on who should own the package files.
 
-### A. Install from npm (recommended; npm's latest is 0.2.4)
+### A. Install from npm (recommended)
 
-In DSH: **Settings → Plugins → Add plugin** (the arrow menu also offers "install a third-party plugin" — package name, git repository or local directory), type `dsh-parallel-worktree` and confirm. The plugin manager runs `pnpm add` inside the profile, records the package in `<profile>/package.json` under `dependencies` (an exact version — currently 0.2.4) and registers it in `dsh.profile.bundles`; the finished entry shows the version pnpm actually installed.
+In DSH: **Settings → Plugins → Add plugin** (the arrow menu also offers "install a third-party plugin" — package name, git repository or local directory), type `dsh-parallel-worktree` and confirm. The plugin manager runs `pnpm add` inside the profile, records the package in `<profile>/package.json` under `dependencies` (an exact version) and registers it in `dsh.profile.bundles`; the finished entry shows the version pnpm actually installed.
 
 The command-line equivalent takes two steps — `dsh plugin` only forwards its arguments to pnpm inside the profile directory and **does not touch bundles**:
 
@@ -415,15 +427,38 @@ Several worktree capabilities can be installed at once. They occupy different la
 
 | Capability | Provider | Exposes | Checkout directory | Changes session cwd | Registry |
 | --- | --- | --- | --- | --- | --- |
-| This plugin | `dsh-parallel-worktree` | tools `worktree_create` / `worktree_list` / `worktree_status`, command `/worktree` | `<repo>.wt\` outside the repo by default, `inside` on request | no | `registry.json` |
-| Built-in | `@deepseek-ai/dsh-experimental-tool-worktree` (ships with DSH) | only the `create_worktree` tool | `.agents/worktrees\<name>` inside the repo | yes (switches the session cwd after creating) | none |
-| PR review | `@deepseek-ai/dsh-experimental-forge-bundle` (ships with DSH, the "Change requests & worktrees" card) | tracks GitHub PRs in the session sidebar: checks, review comments, diffs, branch updates | creates no checkout | no | none |
+| This plugin | `dsh-parallel-worktree` | tools `worktree_create` / `worktree_list` / `worktree_status`, command `/worktree` | `<repo>.wt\` outside the repo by default, `inside` on request, any absolute path via `storageRoot` | no | `registry.json` |
+| Official worktree runtime | `@deepseek-ai/dsh-experimental-worktree` (ships with DSH) | the `ctx.worktrees` service (create / enter / exit / restore + archive cleanup); registers no command | `.agents/worktrees/<name>` inside the repo (`directory` must be a repo-relative path) | yes | none (state lives in the session log) |
+| Official model tool | `@deepseek-ai/dsh-experimental-tool-worktree` (ships with DSH) | `create_worktree` on stable; renamed to `enter_worktree` / `exit_worktree` as of 0.2.3-alpha | same as above | yes | none |
+| Official Forge bundle | `@deepseek-ai/dsh-experimental-forge-bundle` (ships with DSH, the "Change requests & worktrees" card) | the new-session "New worktree" option, a creation card, missing-worktree restore; tracks GitHub/GitLab PRs in the session sidebar | **does create checkouts**: `.agents/worktrees/` inside the repo | yes | none |
 | Task-scoped | `dsh-task-worktree` (third party) | also registers `/worktree` (`mode-on` / `mode-off` / `create` / `list` / `status` / `finish` / `bring-back` / `remove` / `prune`) | its own convention | no | per-repo manifest |
 | View | `@cerbur/clutch-dsh-worktree` (third party) | adds a Worktree view that groups sessions by git worktree | creates nothing | no | none |
 
-**With the built-in `create_worktree`: no conflict, both can be installed.** The tool names differ (`create_worktree` vs `worktree_create`). The built-in one switches the session's working directory right after creating and keeps checkouts inside the repo with no registry; this plugin leaves the session directory alone and gives you the registry, the outside-repo layout, environment bootstrapping and the closing loop. Use the built-in one for a quick throwaway checkout and this one for longer-lived parallel tasks.
+**With the official model tools: no conflict, both can be installed.** The tool names never collide (official `create_worktree` / `enter_worktree` / `exit_worktree` vs this plugin's `worktree_create` / `worktree_list` / `worktree_status`). The official tool switches the session's working directory right after creating and keeps checkouts inside the repo with no registry; this plugin leaves the session directory alone and gives you the registry, the outside-repo layout, environment bootstrapping and the closing loop. Use the official one for a quick throwaway checkout and this one for longer-lived parallel tasks.
 
-**With the official "Change requests & worktrees" (`dsh-experimental-forge-bundle`, since DSH 0.2.2-rc.1): no conflict, different focus, both can be installed.** Both names mention worktrees, but that one takes the **PR review perspective** — it tracks existing GitHub PRs in the session sidebar (check statuses, review comments, diffs, rerunning failed checks, requesting reviews, updating the branch) and creates no checkout; this plugin takes the **local orchestration perspective** — create/list/sync/merge/clean local git worktrees, no PRs involved. One covers "the change being reviewed remotely", the other "the changes growing in parallel locally"; used together, you work inside a checkout this plugin created, push it, and its card picks up the PR from there.
+### Feature-by-feature comparison with the official worktree support (updated in 0.2.5)
+
+The official support has been complete since DSH 0.2.2-rc.1: the `dsh-experimental-worktree` runtime plus the Forge bundle's new-session "New worktree" option, creation progress card, missing-worktree restore and archive cleanup. **It does create checkouts** — the claim in 0.2.4 and earlier of this document that it "creates no checkout" was wrong and is corrected here.
+
+Only the "create one checkout" step overlaps. Everything else differs structurally:
+
+| Capability | Official (runtime + Forge bundle) | This plugin |
+| --- | --- | --- |
+| Checkout location | inside the repo only, `.agents/worktrees/`; `directory` is forced to a repo-relative path (no `\`, `:`, `..`) | outside the repo by default (`<repo>.wt/`); `storageRoot` accepts any absolute path |
+| Cross-session ledger | none — creation/entry records live in that session's log and follow the session | `registry.json` belongs to the repository, queryable across sessions, `prune`-able |
+| Global status table | no dedicated list; branches carrying a worktree are only visible indirectly in the local-changes "viewed branch" menu | `worktree_list`: one table with dirty / HEAD / ahead↑ / behind↓ |
+| Sync with base | no local sync; "update branch" only acts on the remote PR | `/worktree sync`, rebase or merge, conflicts auto-abort |
+| Local merge and cleanup | none | `/worktree merge --remove --delete-branch` |
+| Environment bootstrapping | explicitly not done: no uncommitted changes, no dependency install, no submodule init | copies `.env`, junctions `node_modules`, can carry uncommitted changes |
+| `/worktree` command | registers no slash command | full command surface (with `--json`) |
+| Deletion model | archiving a session reclaims its clean, unreferenced checkout (branch kept) | human confirmation; the model has no delete capability |
+| Entering an existing checkout | `enter_worktree` moves the session into an existing worktree in the pool | leaves the session cwd alone, returns `path` for you to switch |
+| Missing-worktree restore | yes (re-checks out in place, recreating the branch from its base commit if needed) | no (`state: missing` plus `/worktree prune`) |
+| PR review | yes (GitHub/GitLab: checks, reviews, diffs, merge) | does not touch PRs |
+
+The mental models differ: the official support is "**one isolated checkout per session, reclaimed on archive**"; this plugin is "**one person shepherding several long-lived parallel branches, merging them back in order**".
+
+**No conflict, both can be installed.** Tool names differ, the official packages register no `/worktree`, and the checkout directories do not overlap (`.agents/worktrees/` vs `<repo>.wt/`). Used together, you work inside a checkout this plugin created, push it, and the Forge card picks up the PR from there. Which to pick: if you only want "this session shouldn't dirty the main working tree", the official support is enough; for "three or four tasks at once, knowing which is dirty or behind, then merging back", use this plugin.
 
 **With `@cerbur/clutch-dsh-worktree`: no conflict.** It is a presentation layer (group sessions by worktree); it neither creates nor modifies worktrees and has no command. This plugin is the operation layer — the view will show the checkouts you create here.
 
@@ -462,9 +497,9 @@ Test-Path "$env:USERPROFILE\.dsh\node_modules\dsh-parallel-worktree\package.json
 Or switch to the npm route: install from the plugin panel, or run `dsh plugin --profile desktop add dsh-parallel-worktree` and then register the package name in `dsh.profile.bundles`. That makes it a real profile dependency, so pnpm treats it as its own and stops pruning it.
 
 
-### 1. How is this different from DSH's built-in `create_worktree`? Do they clash?
+### 1. How is this different from DSH's built-in worktree support? Do they clash?
 
-They do not clash — the tool names differ. The built-in tool only creates a checkout, switches the session directory to it, keeps it inside the repo under `.agents/worktrees/`, and has no registry. This plugin creates the checkout + branch + registry entry, keeps checkouts outside the repo by default, and never touches the session directory. A throwaway checkout: built-in. Three or four tasks at once, wanting to know who is dirty and merge them back: this plugin.
+They do not clash — the tool names differ, and the official packages register no `/worktree`. The official tool only creates a checkout, switches the session directory to it, keeps it inside the repo under `.agents/worktrees/`, and ties its lifecycle to that one session (reclaiming a clean checkout on archive). This plugin creates the checkout + branch + registry entry, keeps checkouts outside the repo by default, never touches the session directory, and keeps a ledger that belongs to the repository rather than a session. "This session shouldn't dirty the main working tree": official. Three or four tasks at once, wanting to know who is dirty and merge them back: this plugin. Full comparison [above](#feature-by-feature-comparison-with-the-official-worktree-support-updated-in-025).
 
 ### 2. `/worktree` subcommands do not match — another worktree plugin is installed?
 
@@ -528,7 +563,7 @@ A deliberate trade-off: `merge` rewrites the main branch, `remove` can discard u
 
 ### 12. Why didn't the session working directory change after creating?
 
-By design (the built-in `create_worktree` does change it). Use the `path` returned by `worktree_create`, or `/worktree path <name>` and `cd` yourself.
+By design (the official worktree tools do change it). Use the `path` returned by `worktree_create`, or `/worktree path <name>` and `cd` yourself.
 
 ### 13. Can I edit `registry.json` by hand?
 
@@ -575,7 +610,9 @@ node install.mjs --dry-run      # preflight + print the install plan
 node --test test/manager.test.mjs test/schema.test.mjs test/tools.test.mjs test/cwd.test.mjs test/commands-json.test.mjs
 ```
 
-Currently 29 tests: 27 pass, 0 fail, 2 skipped (platform/host-dependent cases), about 110 seconds. They need no DSH desktop process — plain Node plus your local git — and create temporary repositories they clean up afterwards. When the host `@deepseek-ai/dsh-tools` cannot be resolved, tool definitions fall back to the local equivalent in `lib/schema.js` (same validation rules, covered by `schema.test.mjs`).
+Currently 31 tests: 29 pass, 0 fail, 2 skipped (both need the host `@deepseek-ai/dsh-tools`, which plain Node cannot resolve). They need no DSH desktop process — plain Node plus your local git — and create temporary repositories they clean up afterwards. When the host `@deepseek-ai/dsh-tools` cannot be resolved, tool definitions fall back to the local equivalent in `lib/schema.js` (same validation rules, covered by `schema.test.mjs`).
+
+The `expandStorageRoot` cases assert one equivalent set of paths per platform (drive letters and backslashes on Windows, absolute POSIX paths elsewhere), so Windows and Linux both genuinely cover that logic instead of one platform always failing.
 
 After editing code, re-validate the locale and icon too: `locale/*.json` must be valid JSON with non-empty `meta.title` and `meta.description` (an empty string is treated as malformed and collapses the whole card into a diagnostic).
 

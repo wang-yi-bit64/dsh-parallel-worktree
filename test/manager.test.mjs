@@ -228,25 +228,44 @@ test('非 git 目录给出 NOT_GIT_REPO', async () => {
 
 test('expandStorageRoot：空模板回退 sibling 约定，{repo} 占位符与相对/绝对路径解析正确', async () => {
   const { expandStorageRoot } = await import('../lib/manager.js')
-  const repoRoot = String.raw`D:\repos\my-app`
   const suffix = '.wt'
+  // expandStorageRoot 用运行时 path 模块解析，所以盘符/反斜杠只在 Windows 下
+  // 才是绝对路径。按平台各断言一套等价用例，两个平台都真正覆盖这段逻辑。
+  const win = process.platform === 'win32'
+  const repoRoot = win ? String.raw`D:\repos\my-app` : '/repos/my-app'
 
   // 空模板 → sibling 约定
-  assert.equal(expandStorageRoot('', repoRoot, suffix), String.raw`D:\repos\my-app.wt`)
-  assert.equal(expandStorageRoot('   ', repoRoot, suffix), String.raw`D:\repos\my-app.wt`)
-  assert.equal(expandStorageRoot(undefined, repoRoot, suffix), String.raw`D:\repos\my-app.wt`)
+  const sibling = win ? String.raw`D:\repos\my-app.wt` : '/repos/my-app.wt'
+  assert.equal(expandStorageRoot('', repoRoot, suffix), sibling)
+  assert.equal(expandStorageRoot('   ', repoRoot, suffix), sibling)
+  assert.equal(expandStorageRoot(undefined, repoRoot, suffix), sibling)
 
   // {repo} 占位符展开成仓库名
-  assert.equal(expandStorageRoot(String.raw`D:\wt\{repo}`, repoRoot, suffix), String.raw`D:\wt\my-app`)
+  assert.equal(
+    expandStorageRoot(win ? String.raw`D:\wt\{repo}` : '/wt/{repo}', repoRoot, suffix),
+    win ? String.raw`D:\wt\my-app` : '/wt/my-app',
+  )
   // 绝对路径模板原样保留（下游 path.join 会统一分隔符）
-  assert.equal(expandStorageRoot('C:/worktrees/{repo}/store', repoRoot, suffix), 'C:/worktrees/my-app/store')
+  assert.equal(
+    expandStorageRoot(win ? 'C:/worktrees/{repo}/store' : '/worktrees/{repo}/store', repoRoot, suffix),
+    win ? 'C:/worktrees/my-app/store' : '/worktrees/my-app/store',
+  )
 
   // 相对路径按仓库父目录解析
-  assert.equal(expandStorageRoot('worktrees', repoRoot, suffix), String.raw`D:\repos\worktrees`)
-  assert.equal(expandStorageRoot(String.raw`..\shared-wt\{repo}`, repoRoot, suffix), String.raw`D:\shared-wt\my-app`)
+  assert.equal(
+    expandStorageRoot('worktrees', repoRoot, suffix),
+    win ? String.raw`D:\repos\worktrees` : '/repos/worktrees',
+  )
+  assert.equal(
+    expandStorageRoot(win ? String.raw`..\shared-wt\{repo}` : '../shared-wt/{repo}', repoRoot, suffix),
+    win ? String.raw`D:\shared-wt\my-app` : '/shared-wt/my-app',
+  )
 
   // 绝对路径原样使用
-  assert.equal(expandStorageRoot(String.raw`E:\flat`, repoRoot, suffix), String.raw`E:\flat`)
+  assert.equal(
+    expandStorageRoot(win ? String.raw`E:\flat` : '/flat', repoRoot, suffix),
+    win ? String.raw`E:\flat` : '/flat',
+  )
 })
 
 test('settings：volatile 活配置实时生效（改存放位置后下一次创建立即使用）', async () => {
