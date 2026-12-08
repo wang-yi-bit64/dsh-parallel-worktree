@@ -1,0 +1,27 @@
+{
+  "id": "dsh-parallel-worktree",
+  "name": "Parallel Worktree",
+  "version": "0.2.5",
+  "description": "Orchestrate parallel Git worktrees in DSH: a cross-session registry with create/list/status tools, environment bootstrapping, a /worktree command, a composer-dock panel, and a sync/merge/cleanup closing loop on top of the official per-session worktree support.",
+  "descriptionZh": "DSH 并行开发 Git worktree 编排插件：跨会话注册表 + worktree_create/list/status 工具 + 环境引导 + /worktree 命令 + composer-dock 面板，在官方单会话 worktree 之上补齐同步/合并/清理闭环。",
+  "author": {
+    "name": "wang-yi-bit64",
+    "url": "https://github.com/wang-yi-bit64"
+  },
+  "license": "MIT",
+  "category": "workflow",
+  "tags": ["git", "worktree", "parallel", "agent-team", "workflow", "registry"],
+  "compatibility": {
+    "dsh": ">=0.2.3-alpha.4",
+    "platforms": ["linux", "macos", "windows"]
+  },
+  "install": {
+    "target": "npm",
+    "spec": "dsh-parallel-worktree",
+    "command": "dsh plugin --profile {profile} add dsh-parallel-worktree"
+  },
+  "verified": false,
+  "maintainers": ["wang-yi-bit64"],
+  "repository": "https://github.com/wang-yi-bit64/dsh-parallel-worktree",
+  "docs": "https://github.com/wang-yi-bit64/dsh-parallel-worktree#readme"
+}
