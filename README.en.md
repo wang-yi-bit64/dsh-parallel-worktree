@@ -8,6 +8,10 @@ It is the engineering layer on top of DSH's official worktree support: the offic
 
 > English documentation (this file). The Chinese main document is [README.md](./README.md).
 
+## Directory listing
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
 ---
 
 ## What you see in DSH
