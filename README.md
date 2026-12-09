@@ -8,6 +8,12 @@
 
 > 本文件是中文主文档。英文版见 [README.en.md](./README.en.md)。
 
+## 目录收录
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库并展示其插件信息。
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+
 ---
 
 ## 界面与可见性
