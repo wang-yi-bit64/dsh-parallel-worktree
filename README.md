@@ -58,26 +58,32 @@ This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repos
 
 ## 支持的 DSH 版本
 
-0.2.5 逐项核对过宿主契约（不是只放宽版本号），两条渠道都支持：
+0.2.6 逐项核对过 DSH 0.4.0 的宿主契约（不是只放宽版本号）；当前两条发布渠道与旧版 0.2.x 都在范围内：
 
 | DSH 渠道 | 版本 | cordis | dsh-tools | schemastery | 本插件 |
 | --- | --- | --- | --- | --- | --- |
-| `latest` / `next`（稳定） | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
-| `alpha` | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅（0.2.5 起） |
+| `latest` / `next` | 0.4.0-rc.1 | 4.3.0 | 0.4.0-rc.1 | 3.21.0 | ✅（0.2.6 起） |
+| `alpha` | 0.4.0-alpha.3 | 4.2.2-alpha.4 | 0.4.0-alpha.3 | 3.20.2-alpha.4 | ✅（0.2.6 起） |
+| 旧版稳定 | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
+| 旧版 alpha | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅（0.2.5 起） |
 
-核对到的契约：`defineTool` 的 `parameters` / `output.schema` / `render` / `presentCall` 签名一致，`ToolCallKind` 仍含 `other`；`ctx.subprocess.spawn`（`graceMs` / `maxBytes` / `collected.readFrom` / `done`）、`ctx.commands.register`、`workingDirectory.get` 未变；客户端 slot `conversation.composer.dock` 与 `plugins.bundle.config` 都还在；设置服务仍只暴露 volatile 字段，`{ get() }` 活引用协议不变。
+核对到的契约：`defineTool` 的 `parameters` / `output.schema` / `render` / `presentCall` 签名一致，`ToolCallKind` 仍含 `other`；0.4.0 起输出 schema 里的对象节点必须显式写 `additionalProperties: true|false`（本插件一直显式写 `false`），参数校验消息改为给路径加引号（如 `"name"`、`"obj.list[0]"`），本地兜底实现已对齐；`ctx.subprocess.spawn`（`graceMs` / `maxBytes` / `collected.readFrom` / `done`）、`ctx.commands.register`、`workingDirectory.get` 未变；客户端 slot `conversation.composer.dock` 与 `plugins.bundle.config` 都还在，`plugins.bundle.config` 现在按 `view: 'summary' | 'page'` 调用（配置页对 `summary` 返回 `null`）；`sessions.list` 快照不再有 `current` 字段（dock 位于 `scope: 'session'` 的 slot，直接取框架传入的 `sessionId`）；remote 服务仍是 `remote:commands` / `remote:settings`（点号注入名会归一化成冒号）；设置服务仍只暴露 volatile 字段，`{ get() }` 活引用协议不变。
 
-**0.2.4 及更早在 alpha 上的表现**：DSH 用 pnpm 装插件，而这两个 peer 都标了 `optional`，所以 pnpm 只打一条 `unmet peer` 警告、**仍然装得上并正常工作**；但用 npm 装同一个 profile 会因 `ERESOLVE` 直接失败。0.2.5 把范围补齐，两种包管理器都不再有冲突。
+**0.4.0 的兼容性门禁**：DSH 0.4.0 起在启动 profile 与安装插件前都会读取包清单做兼容性检查——有 `engines.dsh` 时只看它，否则逐个检查 `@deepseek-ai/dsh-*` peer 范围；不满足会被跳过或拒绝安装，除非在 profile 的 `compatibility.json` 里显式豁免（`dsh plugin --profile <name> allow-version <包@版本> --dsh-version <精确版本> --accept-risk`）。0.2.6 声明 `engines.dsh: ^0.2.1-rc.4 || ^0.4.0-alpha.3`，0.2.x 与 0.4.0 两条渠道都直接通过；**0.2.5 及更早的 peer 范围不覆盖 0.4.0，在 0.4.0 上会被门禁拒绝**。
 
-> 官方在 0.2.3-alpha 把模型工具从 `create_worktree` 改名为 `enter_worktree` / `exit_worktree`。本插件的工具名一直是 `worktree_create` / `worktree_list` / `worktree_status`，不受影响，也不会撞名。
+**0.2.4 及更早在 0.2.3-alpha 上的表现**：DSH 用 pnpm 装插件，而这两个 peer 都标了 `optional`，所以 pnpm 只打一条 `unmet peer` 警告、**仍然装得上并正常工作**；但用 npm 装同一个 profile 会因 `ERESOLVE` 直接失败。0.2.5 把范围补齐，两种包管理器都不再有冲突。
+
+> 官方在 0.2.3-alpha 把模型工具从 `create_worktree` 改名为 `enter_worktree` / `exit_worktree`（0.4.0 仍是这两个名字）。本插件的工具名一直是 `worktree_create` / `worktree_list` / `worktree_status`，不受影响，也不会撞名。
 
 ## 版本与发布状态
 
 | 渠道 | 最新版本 | 说明 |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.5**（`latest`，2026-12-07 发布） | npm 上依次发布过 0.2.0～0.2.5（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它） |
+| npm `dsh-parallel-worktree` | **0.2.5**（`latest`，2026-12-07 发布） | npm 上依次发布过 0.2.0～0.2.5（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它）；0.2.6 尚未发布 |
 | GitHub Releases | **v0.2.5**（2026-12-07 发布） | [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5)，条目自带源码 tarball/zip（GitHub 自动生成） |
-| 仓库 `main` | **0.2.5** | 与两个发布渠道一致 |
+| 仓库 `main` | **0.2.6** | 已适配 DSH 0.4.0，尚未打 tag / 发布 |
+
+**0.2.6 改了什么**：适配 DSH 0.4.0（`latest`/`next` 0.4.0-rc.1、`alpha` 0.4.0-alpha.3）：新增 `engines.dsh` 兼容声明以通过 0.4.0 的兼容性门禁；peer / 依赖范围补上 cordis `~4.3.0`、dsh-tools `^0.4.0-alpha.3`、schemastery `~3.21.0`；本地 `defineTool` 兜底校验消息对齐 0.4.0（路径加引号、嵌套路径、`additionalProperties` 提示）；客户端配置页适配 `plugins.bundle.config` 的 `view` 参数，并注释说明 `sessions.list` 快照去掉 `current` 的变化。**npm 上的 0.2.5 不覆盖 0.4.0，在 0.4.0 上会被兼容性门禁拒绝**；0.2.6 发布前请用下面的 git 地址安装。
 
 **0.2.5 改了什么**：peer 范围覆盖 dsh 0.2.3-alpha（cordis `~4.2.0-alpha.3`、dsh-tools `^0.2.3-alpha.4`、schemastery `~3.20.0-alpha.3`），稳定版仍在范围内；更正与官方 worktree 能力的对照说明（详见[逐项对照](#与官方-worktree-能力的逐项对照025-更新)）；修掉一个只在 Windows 下成立的测试用例。
 
@@ -108,6 +114,8 @@ dsh plugin --profile desktop add dsh-parallel-worktree    # 在 profile 里 pnpm
 ```
 
 这条路线里包文件在 `<profile>/node_modules/dsh-parallel-worktree`，由 pnpm 管：它是写进 `dependencies` 的真依赖，插件管理器再跑多少次 `pnpm install` 都不会把它当多余目录删掉。
+
+> **DSH 0.4.0 的兼容性门禁**：插件管理器在安装前会检查包清单里的 `engines.dsh`（有则只看它）或 `@deepseek-ai/dsh-*` peer 范围，不满足会直接拒绝安装（`dsh: installation rejected ...`）。npm 上现有的 0.2.5 不覆盖 0.4.0；0.2.6 发布前请在 0.4.0 上从 git 地址安装，或等 0.2.6 发布。确需运行不兼容版本时可用 `dsh plugin --profile desktop allow-version <包@版本> --dsh-version <精确版本> --accept-risk` 显式豁免（`version-exemptions` 查看已有豁免）。
 
 ### B. 从源码目录安装（`install.mjs`，不走 pnpm）
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import test from 'node:test'
-import { compileOutputSchema, compileParameters, localDefineTool } from '../lib/schema.js'
+import { compileOutputSchema, compileParameters, localDefineTool, validateArgs } from '../lib/schema.js'
 import { defineTool, defineToolSource } from '../lib/tools.js'
 
 async function loadHostDefineTool() {
@@ -126,4 +126,23 @@ test('tools.js：解析到的 defineTool 可用（宿主或本地）', () => {
   const tool = defineTool(SAMPLE)
   assert.equal(tool.name, 'sample')
   assert.equal(typeof tool.execute, 'function')
+})
+
+test('本地校验消息：路径加引号、嵌套路径与 0.4.0 宿主格式一致', () => {
+  const parameters = compileParameters({
+    name: { type: 'string', required: true },
+    obj: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        deep: { type: 'string', required: true },
+        list: { type: 'array', items: { type: 'number' } },
+      },
+    },
+  })
+  assert.deepEqual(validateArgs(parameters, undefined), ['"arguments" must be an object'])
+  assert.deepEqual(validateArgs(parameters, { name: 42 }), ['"name" must be a string'])
+  assert.deepEqual(validateArgs(parameters, { name: 'x', obj: {} }), ['missing required property "obj.deep"'])
+  assert.deepEqual(validateArgs(parameters, { name: 'x', obj: { deep: 'a', extra: 1 } }), ['"obj.extra" is not a declared property (additionalProperties: false)'])
+  assert.deepEqual(validateArgs(parameters, { name: 'x', obj: { deep: 'a', list: ['no'] } }), ['"obj.list[0]" must be a number'])
 })

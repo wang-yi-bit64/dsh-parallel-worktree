@@ -56,26 +56,32 @@ This plugin turns all of that into queryable, repeatable operations.
 
 ## Supported DSH versions
 
-0.2.5 verified the host contracts one by one (not just widened version ranges). Both channels are supported:
+0.2.6 verified the DSH 0.4.0 host contracts one by one (not just widened version ranges); both current release channels and the older 0.2.x line stay in range:
 
 | DSH channel | Version | cordis | dsh-tools | schemastery | This plugin |
 | --- | --- | --- | --- | --- | --- |
-| `latest` / `next` (stable) | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
-| `alpha` | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅ (since 0.2.5) |
+| `latest` / `next` | 0.4.0-rc.1 | 4.3.0 | 0.4.0-rc.1 | 3.21.0 | ✅ (since 0.2.6) |
+| `alpha` | 0.4.0-alpha.3 | 4.2.2-alpha.4 | 0.4.0-alpha.3 | 3.20.2-alpha.4 | ✅ (since 0.2.6) |
+| older stable | 0.2.2-rc.5 | 4.1.0 | 0.2.2-rc.5 | 3.19.0 | ✅ |
+| older alpha | 0.2.3-alpha.4 | 4.2.0-alpha.3 | 0.2.3-alpha.4 | 3.20.0-alpha.3 | ✅ (since 0.2.5) |
 
-Contracts checked: `defineTool`'s `parameters` / `output.schema` / `render` / `presentCall` signatures are unchanged and `ToolCallKind` still includes `other`; `ctx.subprocess.spawn` (`graceMs` / `maxBytes` / `collected.readFrom` / `done`), `ctx.commands.register` and `workingDirectory.get` are unchanged; the client slots `conversation.composer.dock` and `plugins.bundle.config` both still exist; the settings service still exposes only volatile fields, with the same `{ get() }` live-reference protocol.
+Contracts checked: `defineTool`'s `parameters` / `output.schema` / `render` / `presentCall` signatures are unchanged and `ToolCallKind` still includes `other`; since 0.4.0 every object node in an output schema must declare `additionalProperties: true|false` explicitly (this plugin already writes `false`), and argument-validation messages now quote the path (`"name"`, `"obj.list[0]"`), which the local fallback now mirrors; `ctx.subprocess.spawn` (`graceMs` / `maxBytes` / `collected.readFrom` / `done`), `ctx.commands.register` and `workingDirectory.get` are unchanged; the client slots `conversation.composer.dock` and `plugins.bundle.config` both still exist, and `plugins.bundle.config` is now called with `view: 'summary' | 'page'` (the settings page returns `null` for `summary`); the `sessions.list` snapshot no longer carries `current` (the dock lives in a `scope: 'session'` slot and reads the framework-provided `sessionId`); remote services are still `remote:commands` / `remote:settings` (dotted inject names normalize to colons); the settings service still exposes only volatile fields, with the same `{ get() }` live-reference protocol.
 
-**How 0.2.4 and earlier behave on alpha**: DSH installs plugins with pnpm, and both peers are marked `optional`, so pnpm only prints an `unmet peer` warning and **still installs and works**; installing the same profile with npm, however, fails outright with `ERESOLVE`. 0.2.5 completes the ranges so neither package manager reports a conflict.
+**The 0.4.0 compatibility gate**: since DSH 0.4.0 both profile start-up and plugin installation check the package manifest — when `engines.dsh` is present it alone decides, otherwise every `@deepseek-ai/dsh-*` peer range is checked. An unmet requirement skips or refuses the plugin unless the profile's `compatibility.json` grants an explicit exemption (`dsh plugin --profile <name> allow-version <pkg@version> --dsh-version <exact> --accept-risk`). 0.2.6 declares `engines.dsh: ^0.2.1-rc.4 || ^0.4.0-alpha.3`, so both 0.2.x and 0.4.0 channels pass directly; **0.2.5 and earlier have peer ranges that do not cover 0.4.0 and are refused by the gate on 0.4.0**.
 
-> The official model tool was renamed from `create_worktree` to `enter_worktree` / `exit_worktree` in 0.2.3-alpha. This plugin's tools have always been `worktree_create` / `worktree_list` / `worktree_status`, so they are unaffected and never collide.
+**How 0.2.4 and earlier behave on 0.2.3-alpha**: DSH installs plugins with pnpm, and both peers are marked `optional`, so pnpm only prints an `unmet peer` warning and **still installs and works**; installing the same profile with npm, however, fails outright with `ERESOLVE`. 0.2.5 completes the ranges so neither package manager reports a conflict.
+
+> The official model tool was renamed from `create_worktree` to `enter_worktree` / `exit_worktree` in 0.2.3-alpha (still those names in 0.4.0). This plugin's tools have always been `worktree_create` / `worktree_list` / `worktree_status`, so they are unaffected and never collide.
 
 ## Release status
 
 | Channel | Latest version | Notes |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.5** (`latest`, published 2026-12-07) | npm has seen 0.2.0 through 0.2.5 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it) |
+| npm `dsh-parallel-worktree` | **0.2.5** (`latest`, published 2026-12-07) | npm has seen 0.2.0 through 0.2.5 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it); 0.2.6 is not published yet |
 | GitHub Releases | **v0.2.5** (published 2026-12-07) | the [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5), with the auto-generated source tarball/zip |
-| Repository `main` | **0.2.5** | matches both publishing channels |
+| Repository `main` | **0.2.6** | adapted to DSH 0.4.0, not tagged or published yet |
+
+**What changed in 0.2.6**: DSH 0.4.0 support (`latest`/`next` 0.4.0-rc.1, `alpha` 0.4.0-alpha.3): added the `engines.dsh` compatibility declaration to pass the 0.4.0 compatibility gate; extended the peer / dependency ranges with cordis `~4.3.0`, dsh-tools `^0.4.0-alpha.3` and schemastery `~3.21.0`; aligned the local `defineTool` fallback's validation messages with 0.4.0 (quoted paths, nested paths, `additionalProperties` wording); adapted the client settings page to the `view` argument of `plugins.bundle.config` and documented that `sessions.list` dropped `current`. **0.2.5 on npm does not cover 0.4.0 and is refused by the compatibility gate on 0.4.0**; install from the git URL below until 0.2.6 is published.
 
 **What changed in 0.2.5**: peer ranges now cover dsh 0.2.3-alpha (cordis `~4.2.0-alpha.3`, dsh-tools `^0.2.3-alpha.4`, schemastery `~3.20.0-alpha.3`) while still covering stable; corrected the comparison with the official worktree support (see the [feature-by-feature comparison](#feature-by-feature-comparison-with-the-official-worktree-support-updated-in-025)); fixed a test case that only held on Windows.
 
@@ -106,6 +112,8 @@ Then add the package name to `<profile>/package.json`:
 ```
 
 On this route the package lives in `<profile>/node_modules/dsh-parallel-worktree` and pnpm owns it: it is a declared dependency, so any number of plugin-manager `pnpm install` runs leave it alone.
+
+> **The DSH 0.4.0 compatibility gate**: before installing, the plugin manager checks the manifest's `engines.dsh` (which alone decides when present) or `@deepseek-ai/dsh-*` peer ranges and refuses an incompatible package (`dsh: installation rejected ...`). The current 0.2.5 on npm does not cover 0.4.0; on 0.4.0 install from the git URL until 0.2.6 is published, or wait for the release. To run an incompatible version anyway, grant an explicit exemption with `dsh plugin --profile desktop allow-version <pkg@version> --dsh-version <exact> --accept-risk` (`version-exemptions` lists existing grants).
 
 ### B. Install from a source checkout (`install.mjs`, no pnpm)
 

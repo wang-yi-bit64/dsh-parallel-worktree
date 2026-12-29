@@ -278,7 +278,7 @@ window.__ModuleLoader__.load({
 			return undefined;
 		}
 
-		/** Session id for command execution: slot props first, then the live selection. */
+		/** Session id for command execution: slot props first (0.4.0 起 session 作用域必传), then the legacy live selection. */
 		function readSessionId(ctx, props) {
 			try {
 				if (props && typeof props.sessionId === 'string' && props.sessionId !== '') return props.sessionId;
@@ -286,6 +286,7 @@ window.__ModuleLoader__.load({
 				/* props is a plain object in practice */
 			}
 			const snapshot = readSnapshot(ctx);
+			// 0.4.0 的 SessionListState 不再带 current 字段；保留旧字段兜底只为兼容 0.2.x 宿主。
 			if (snapshot && typeof snapshot.current === 'string' && snapshot.current !== '') return snapshot.current;
 			return '';
 		}
@@ -415,6 +416,8 @@ window.__ModuleLoader__.load({
 				}, []);
 
 				if (view === undefined) return null;
+				// 0.4.0 起 plugins.bundle.config 会按 view 调用：summary 只取一行摘要，page 才渲染表单。
+				if (props && props.view === 'summary') return null;
 				const value = view.value && typeof view.value === 'object' ? view.value : {};
 
 				function display(key) {

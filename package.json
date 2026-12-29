@@ -1,6 +1,6 @@
 {
   "name": "dsh-parallel-worktree",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "DSH 并行开发 worktree 编排插件：创建/列出/状态/同步/合并/清理，注册表 + 环境引导 + /worktree 命令。",
   "repository": {
     "type": "git",
@@ -43,7 +43,8 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.2.1-rc.4 || ^0.4.0-alpha.3"
   },
   "dsh": {
     "bundle": {
@@ -62,11 +63,11 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.19.0 || ~3.20.0-alpha.3"
+    "@deepseek-ai/schemastery": "~3.19.0 || ~3.20.0-alpha.3 || ~3.21.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5 || ~4.0.6-alpha.1 || ~4.1.0 || ~4.2.0-alpha.3",
-    "@deepseek-ai/dsh-tools": "^0.2.1-rc.4 || ^0.2.2-alpha.2 || ^0.2.3-alpha.4"
+    "@deepseek-ai/cordis": "~4.0.5 || ~4.0.6-alpha.1 || ~4.1.0 || ~4.2.0-alpha.3 || ~4.3.0",
+    "@deepseek-ai/dsh-tools": "^0.2.1-rc.4 || ^0.2.2-alpha.2 || ^0.2.3-alpha.4 || ^0.4.0-alpha.3"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
