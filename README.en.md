@@ -77,11 +77,11 @@ Contracts checked: `defineTool`'s `parameters` / `output.schema` / `render` / `p
 
 | Channel | Latest version | Notes |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.5** (`latest`, published 2026-12-07) | npm has seen 0.2.0 through 0.2.5 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it); 0.2.6 is not published yet |
-| GitHub Releases | **v0.2.5** (published 2026-12-07) | the [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5), with the auto-generated source tarball/zip |
-| Repository `main` | **0.2.6** | adapted to DSH 0.4.0, not tagged or published yet |
+| npm `dsh-parallel-worktree` | **0.2.6** (`latest`, published 2026-12-29) | npm has seen 0.2.0 through 0.2.6 in order (`0.0.0-stage` is an early placeholder prerelease and `latest` does not point at it) |
+| GitHub Releases | **v0.2.6** (published 2026-12-29) | the [v0.2.6 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.6), with the auto-generated source tarball/zip |
+| Repository `main` | **0.2.6** | matches both publishing channels |
 
-**What changed in 0.2.6**: DSH 0.4.0 support (`latest`/`next` 0.4.0-rc.1, `alpha` 0.4.0-alpha.3): added the `engines.dsh` compatibility declaration to pass the 0.4.0 compatibility gate; extended the peer / dependency ranges with cordis `~4.3.0`, dsh-tools `^0.4.0-alpha.3` and schemastery `~3.21.0`; aligned the local `defineTool` fallback's validation messages with 0.4.0 (quoted paths, nested paths, `additionalProperties` wording); adapted the client settings page to the `view` argument of `plugins.bundle.config` and documented that `sessions.list` dropped `current`. **0.2.5 on npm does not cover 0.4.0 and is refused by the compatibility gate on 0.4.0**; install from the git URL below until 0.2.6 is published.
+**What changed in 0.2.6**: DSH 0.4.0 support (`latest`/`next` 0.4.0-rc.1, `alpha` 0.4.0-alpha.3): added the `engines.dsh` compatibility declaration to pass the 0.4.0 compatibility gate; extended the peer / dependency ranges with cordis `~4.3.0`, dsh-tools `^0.4.0-alpha.3` and schemastery `~3.21.0`; aligned the local `defineTool` fallback's validation messages with 0.4.0 (quoted paths, nested paths, `additionalProperties` wording); adapted the client settings page to the `view` argument of `plugins.bundle.config` and documented that `sessions.list` dropped `current`. **0.2.5 and earlier do not cover 0.4.0** and are refused by the compatibility gate on 0.4.0; upgrade to 0.2.6.
 
 **What changed in 0.2.5**: peer ranges now cover dsh 0.2.3-alpha (cordis `~4.2.0-alpha.3`, dsh-tools `^0.2.3-alpha.4`, schemastery `~3.20.0-alpha.3`) while still covering stable; corrected the comparison with the official worktree support (see the [feature-by-feature comparison](#feature-by-feature-comparison-with-the-official-worktree-support-updated-in-025)); fixed a test case that only held on Windows.
 
@@ -113,7 +113,7 @@ Then add the package name to `<profile>/package.json`:
 
 On this route the package lives in `<profile>/node_modules/dsh-parallel-worktree` and pnpm owns it: it is a declared dependency, so any number of plugin-manager `pnpm install` runs leave it alone.
 
-> **The DSH 0.4.0 compatibility gate**: before installing, the plugin manager checks the manifest's `engines.dsh` (which alone decides when present) or `@deepseek-ai/dsh-*` peer ranges and refuses an incompatible package (`dsh: installation rejected ...`). The current 0.2.5 on npm does not cover 0.4.0; on 0.4.0 install from the git URL until 0.2.6 is published, or wait for the release. To run an incompatible version anyway, grant an explicit exemption with `dsh plugin --profile desktop allow-version <pkg@version> --dsh-version <exact> --accept-risk` (`version-exemptions` lists existing grants).
+> **The DSH 0.4.0 compatibility gate**: before installing, the plugin manager checks the manifest's `engines.dsh` (which alone decides when present) or `@deepseek-ai/dsh-*` peer ranges and refuses an incompatible package (`dsh: installation rejected ...`). 0.2.5 and earlier do not cover 0.4.0; on 0.4.0 install 0.2.6 or newer. To run an incompatible version anyway, grant an explicit exemption with `dsh plugin --profile desktop allow-version <pkg@version> --dsh-version <exact> --accept-risk` (`version-exemptions` lists existing grants).
 
 ### B. Install from a source checkout (`install.mjs`, no pnpm)
 

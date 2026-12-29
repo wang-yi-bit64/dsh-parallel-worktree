@@ -79,11 +79,11 @@ This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repos
 
 | 渠道 | 最新版本 | 说明 |
 | --- | --- | --- |
-| npm `dsh-parallel-worktree` | **0.2.5**（`latest`，2026-12-07 发布） | npm 上依次发布过 0.2.0～0.2.5（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它）；0.2.6 尚未发布 |
-| GitHub Releases | **v0.2.5**（2026-12-07 发布） | [v0.2.5 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.5)，条目自带源码 tarball/zip（GitHub 自动生成） |
-| 仓库 `main` | **0.2.6** | 已适配 DSH 0.4.0，尚未打 tag / 发布 |
+| npm `dsh-parallel-worktree` | **0.2.6**（`latest`，2026-12-29 发布） | npm 上依次发布过 0.2.0～0.2.6（`0.0.0-stage` 是早期占位预发布，`latest` 不指向它） |
+| GitHub Releases | **v0.2.6**（2026-12-29 发布） | [v0.2.6 Release](https://github.com/wang-yi-bit64/dsh-parallel-worktree/releases/tag/v0.2.6)，条目自带源码 tarball/zip（GitHub 自动生成） |
+| 仓库 `main` | **0.2.6** | 与两个发布渠道一致 |
 
-**0.2.6 改了什么**：适配 DSH 0.4.0（`latest`/`next` 0.4.0-rc.1、`alpha` 0.4.0-alpha.3）：新增 `engines.dsh` 兼容声明以通过 0.4.0 的兼容性门禁；peer / 依赖范围补上 cordis `~4.3.0`、dsh-tools `^0.4.0-alpha.3`、schemastery `~3.21.0`；本地 `defineTool` 兜底校验消息对齐 0.4.0（路径加引号、嵌套路径、`additionalProperties` 提示）；客户端配置页适配 `plugins.bundle.config` 的 `view` 参数，并注释说明 `sessions.list` 快照去掉 `current` 的变化。**npm 上的 0.2.5 不覆盖 0.4.0，在 0.4.0 上会被兼容性门禁拒绝**；0.2.6 发布前请用下面的 git 地址安装。
+**0.2.6 改了什么**：适配 DSH 0.4.0（`latest`/`next` 0.4.0-rc.1、`alpha` 0.4.0-alpha.3）：新增 `engines.dsh` 兼容声明以通过 0.4.0 的兼容性门禁；peer / 依赖范围补上 cordis `~4.3.0`、dsh-tools `^0.4.0-alpha.3`、schemastery `~3.21.0`；本地 `defineTool` 兜底校验消息对齐 0.4.0（路径加引号、嵌套路径、`additionalProperties` 提示）；客户端配置页适配 `plugins.bundle.config` 的 `view` 参数，并注释说明 `sessions.list` 快照去掉 `current` 的变化。**0.2.5 及更早不覆盖 0.4.0**，在 0.4.0 上会被兼容性门禁拒绝，请升级到 0.2.6。
 
 **0.2.5 改了什么**：peer 范围覆盖 dsh 0.2.3-alpha（cordis `~4.2.0-alpha.3`、dsh-tools `^0.2.3-alpha.4`、schemastery `~3.20.0-alpha.3`），稳定版仍在范围内；更正与官方 worktree 能力的对照说明（详见[逐项对照](#与官方-worktree-能力的逐项对照025-更新)）；修掉一个只在 Windows 下成立的测试用例。
 
@@ -115,7 +115,7 @@ dsh plugin --profile desktop add dsh-parallel-worktree    # 在 profile 里 pnpm
 
 这条路线里包文件在 `<profile>/node_modules/dsh-parallel-worktree`，由 pnpm 管：它是写进 `dependencies` 的真依赖，插件管理器再跑多少次 `pnpm install` 都不会把它当多余目录删掉。
 
-> **DSH 0.4.0 的兼容性门禁**：插件管理器在安装前会检查包清单里的 `engines.dsh`（有则只看它）或 `@deepseek-ai/dsh-*` peer 范围，不满足会直接拒绝安装（`dsh: installation rejected ...`）。npm 上现有的 0.2.5 不覆盖 0.4.0；0.2.6 发布前请在 0.4.0 上从 git 地址安装，或等 0.2.6 发布。确需运行不兼容版本时可用 `dsh plugin --profile desktop allow-version <包@版本> --dsh-version <精确版本> --accept-risk` 显式豁免（`version-exemptions` 查看已有豁免）。
+> **DSH 0.4.0 的兼容性门禁**：插件管理器在安装前会检查包清单里的 `engines.dsh`（有则只看它）或 `@deepseek-ai/dsh-*` peer 范围，不满足会直接拒绝安装（`dsh: installation rejected ...`）。0.2.5 及更早不覆盖 0.4.0；在 0.4.0 上请安装 0.2.6 及以上。确需运行不兼容版本时可用 `dsh plugin --profile desktop allow-version <包@版本> --dsh-version <精确版本> --accept-risk` 显式豁免（`version-exemptions` 查看已有豁免）。
 
 ### B. 从源码目录安装（`install.mjs`，不走 pnpm）
 
